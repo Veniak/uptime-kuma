@@ -410,19 +410,25 @@
             </div>
 
             <!-- Maintenance -->
-            <template v-if="maintenanceList.length > 0">
-                <div
-                    v-for="maintenance in maintenanceList"
-                    :key="maintenance.id"
-                    class="shadow-box alert mb-4 p-3 bg-maintenance mt-4 position-relative"
-                    role="alert"
-                >
-                    <h4 class="alert-heading">{{ maintenance.title }}</h4>
-                    <!-- eslint-disable-next-line vue/no-v-html-->
-                    <div class="content" v-html="maintenanceHTML(maintenance.description)"></div>
-                    <MaintenanceTime :maintenance="maintenance" />
+            <MaintenanceCard
+                v-for="maintenance in activeMaintenanceList"
+                :key="maintenance.id"
+                :maintenance="maintenance"
+            />
+
+            <!-- Upcoming Maintenance -->
+            <div v-if="upcommingMaintenanceList.length > 0" class="shadow-box list p-4 overall-status mb-4">
+                <div>
+                    <font-awesome-icon icon="wrench" class="status-maintenance" />
+                    {{ $t("maintenanceStatus-upcomming") }}
                 </div>
-            </template>
+            </div>
+
+            <MaintenanceCard
+                v-for="maintenance in upcommingMaintenanceList"
+                :key="maintenance.id"
+                :maintenance="maintenance"
+            />
 
             <!-- Description -->
             <strong v-if="editMode">{{ $t("Description") }}:</strong>
@@ -611,28 +617,29 @@ import "prismjs/components/prism-css";
 import "prismjs/themes/prism-tomorrow.css"; // import syntax highlighting styles
 import ImageCropUpload from "vue-image-crop-upload";
 // import Prism Editor
+import DOMPurify from "dompurify";
+import { marked } from "marked";
+import VueMultiselect from "vue-multiselect";
 import { PrismEditor } from "vue-prism-editor";
 import "vue-prism-editor/dist/prismeditor.min.css"; // import the styles somewhere
 import { useToast } from "vue-toastification";
-import { marked } from "marked";
-import DOMPurify from "dompurify";
 import Confirm from "../components/Confirm.vue";
-import PublicGroupList from "../components/PublicGroupList.vue";
-import MaintenanceTime from "../components/MaintenanceTime.vue";
+import IncidentEditForm from "../components/IncidentEditForm.vue";
 import IncidentHistory from "../components/IncidentHistory.vue";
 import IncidentManageModal from "../components/IncidentManageModal.vue";
-import IncidentEditForm from "../components/IncidentEditForm.vue";
+import MaintenanceCard from "../components/MaintenanceCard.vue";
+import MaintenanceTime from "../components/MaintenanceTime.vue";
+import PublicGroupList from "../components/PublicGroupList.vue";
+import Tag from "../components/Tag.vue";
 import { getResBaseURL } from "../util-frontend";
 import {
+    MAINTENANCE,
     STATUS_PAGE_ALL_DOWN,
     STATUS_PAGE_ALL_UP,
     STATUS_PAGE_MAINTENANCE,
     STATUS_PAGE_PARTIAL_DOWN,
     UP,
-    MAINTENANCE,
 } from "../util.ts";
-import Tag from "../components/Tag.vue";
-import VueMultiselect from "vue-multiselect";
 
 const toast = useToast();
 dayjs.extend(duration);
@@ -658,6 +665,7 @@ export default {
         IncidentHistory,
         IncidentManageModal,
         IncidentEditForm,
+        MaintenanceCard,
     },
 
     // Leave Page for vue route change
@@ -700,7 +708,8 @@ export default {
             loadedData: false,
             baseURL: "",
             clickedEditButton: false,
-            maintenanceList: [],
+            activeMaintenanceList: [],
+            upcommingMaintenanceList: [],
             lastUpdateTime: dayjs(),
             updateCountdown: null,
             updateCountdownText: null,
@@ -996,7 +1005,10 @@ export default {
                     this.imgDataUrl = this.config.icon;
                 }
 
-                this.maintenanceList = res.data.maintenanceList;
+                console.log("Status page data loaded:", res.data);
+                this.activeMaintenanceList = res.data.maintenanceList.filter((m) => m.isUpcomming === false);
+                this.upcommingMaintenanceList = res.data.maintenanceList.filter((m) => m.isUpcomming === true);
+
                 this.$root.publicGroupList = res.data.publicGroupList;
 
                 this.loading = false;
@@ -1009,7 +1021,6 @@ export default {
                 );
 
                 this.incident = res.data.incident;
-                this.maintenanceList = res.data.maintenanceList;
                 this.$root.publicGroupList = res.data.publicGroupList;
 
                 this.loading = false;
@@ -1375,19 +1386,6 @@ export default {
          */
         removeDomain(index) {
             this.config.domainNameList.splice(index, 1);
-        },
-
-        /**
-         * Generate sanitized HTML from maintenance description
-         * @param {string} description Text to sanitize
-         * @returns {string} Sanitized HTML
-         */
-        maintenanceHTML(description) {
-            if (description) {
-                return DOMPurify.sanitize(marked(description));
-            } else {
-                return "";
-            }
         },
 
         /**

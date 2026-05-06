@@ -36,28 +36,31 @@ router.get("/status-page", cache("5 minutes"), async (request, response) => {
 });
 
 // Status page config, incident, monitor list
-router.get("/api/status-page/:slug", cache("5 minutes"), async (request, response) => {
-    allowDevAllOrigin(response);
-    let slug = request.params.slug;
-    slug = slug.toLowerCase();
+router.get(
+    "/api/status-page/:slug",
+    /* cache("5 minutes") ,*/ async (request, response) => {
+        allowDevAllOrigin(response);
+        let slug = request.params.slug;
+        slug = slug.toLowerCase();
 
-    try {
-        // Get Status Page
-        let statusPage = await R.findOne("status_page", " slug = ? ", [slug]);
+        try {
+            // Get Status Page
+            let statusPage = await R.findOne("status_page", " slug = ? ", [slug]);
 
-        if (!statusPage) {
-            sendHttpError(response, "Status Page Not Found");
-            return null;
+            if (!statusPage) {
+                sendHttpError(response, "Status Page Not Found");
+                return null;
+            }
+
+            let statusPageData = await StatusPage.getStatusPageData(statusPage);
+
+            // Response
+            response.json(statusPageData);
+        } catch (error) {
+            sendHttpError(response, error.message);
         }
-
-        let statusPageData = await StatusPage.getStatusPageData(statusPage);
-
-        // Response
-        response.json(statusPageData);
-    } catch (error) {
-        sendHttpError(response, error.message);
     }
-});
+);
 
 // Status Page Polling Data
 // Can fetch only if published

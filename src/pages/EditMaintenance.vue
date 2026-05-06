@@ -424,6 +424,22 @@
                                     <div class="form-text">{{ $t("Sets end time based on start time") }}</div>
                                 </div>
                             </template>
+
+                            <!-- announcing -->
+                            <div v-if="maintenance.strategy === 'single'" class="my-3">
+                                <label for="announcing" class="form-label">{{ $t("announcementWindow") }}</label>
+                                <input
+                                    id="announcing"
+                                    v-model="maintenance.announceWindowMinutes"
+                                    type="number"
+                                    class="form-control"
+                                    :min="0"
+                                    data-testid="announcement-window-input"
+                                />
+                                <div class="form-text">
+                                    {{ $t("announcementWindowDescription", [maintenance.announceWindowMinutes]) }}
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -443,11 +459,11 @@
 </template>
 
 <script>
-import VueMultiselect from "vue-multiselect";
 import Datepicker from "@vuepic/vue-datepicker";
-import { timezoneList } from "../util-frontend";
 import cronstrue from "cronstrue/i18n";
+import VueMultiselect from "vue-multiselect";
 import Confirm from "../components/Confirm.vue";
+import { timezoneList } from "../util-frontend";
 
 export default {
     components: {
@@ -714,6 +730,7 @@ export default {
                     weekdays: [],
                     daysOfMonth: [],
                     timezoneOption: "SAME_AS_SERVER",
+                    announceWindowMinutes: 0,
                 };
             } else if (this.isEdit || this.isClone) {
                 this.$root.getSocket().emit("getMaintenance", this.$route.params.id, (res) => {

@@ -570,7 +570,7 @@ class StatusPage extends BeanModel {
 
             for (const maintenanceID of maintenanceIDList) {
                 let maintenance = UptimeKumaServer.getInstance().getMaintenance(maintenanceID);
-                if (maintenance && (await maintenance.isUnderMaintenance())) {
+                if (maintenance && ((await maintenance.isUnderMaintenance()) || (await maintenance.isUpcomming()))) {
                     publicMaintenanceList.push(await maintenance.toPublicJSON());
                 }
             }

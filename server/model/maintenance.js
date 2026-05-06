@@ -49,6 +49,7 @@ class Maintenance extends BeanModel {
             timezoneOption: this.timezone, // Mainly for dropdown menu, because there is a option "SAME_AS_SERVER"
             timezoneOffset: await this.getTimezoneOffset(),
             status: await this.getStatus(),
+            isUpcomming: await this.isUpcomming(),
         };
 
         if (this.strategy === "manual") {
@@ -99,7 +100,10 @@ class Maintenance extends BeanModel {
      * @returns {Promise<object>} Object ready to parse
      */
     async toJSON(timezone = null) {
-        return this.toPublicJSON(timezone);
+        return {
+            ...(await this.toPublicJSON(timezone)),
+            announceWindowMinutes: this.announce_window_minutes,
+        };
     }
 
     /**
@@ -175,6 +179,12 @@ class Maintenance extends BeanModel {
             bean.end_date = obj.dateRange[1];
         } else {
             bean.end_date = null;
+        }
+
+        if (bean.strategy === "single") {
+            bean.announce_window_minutes = obj.announceWindowMinutes;
+        } else {
+            bean.announce_window_minutes = 0;
         }
 
         if (bean.strategy === "cron") {
@@ -393,6 +403,23 @@ class Maintenance extends BeanModel {
      */
     async isUnderMaintenance() {
         return (await this.getStatus()) === "under-maintenance";
+    }
+
+    /**
+     * Is this maintenance upcomming, doesnt work for interval maintenance
+     * @returns {Promise<boolean>} The maintenance is upcoming?
+     */
+    async isUpcomming() {
+        // TODO: extra method
+        if (this.strategy.startsWith("recurring-") || this.strategy === "cron" || !this.announce_window_minutes) {
+            return false;
+        }
+        return (
+            (await this.getStatus()) === "scheduled" &&
+            dayjs().isAfter(
+                dayjs.tz(this.start_date, await this.getTimezone()).add(this.announce_window_minutes * -1, "minute")
+            )
+        );
     }
 
     /**
